@@ -4,6 +4,35 @@ A Claude plugin that downloads custom objects and SuiteScript files from a NetSu
 
 This is an independent tool. It is not made or supported by Oracle or NetSuite. Try it on a sandbox first.
 
+## Why use this
+
+If you need a few objects, you don't need this. Use the SuiteCloud CLI:
+
+```
+suitecloud object:import --type customrecordtype --scriptid customrecord_example --destinationfolder /Objects
+```
+
+This plugin is for refreshing a whole account: for example, to bring a project back in line with production after changes were made in the NetSuite UI, or to keep a Git copy of an account up to date on a schedule. It runs the same CLI commands and handles the parts you would otherwise script yourself.
+
+| Refreshing a whole account | SuiteCloud CLI | This plugin |
+|---|---|---|
+| Leave out saved searches, workbooks and datasets | `--type ALL` has no exclude option, so you import type by type | Skipped by default, and you can change the list |
+| One object makes an import call fail | You work out which object it was and run the rest again | Splits the batch, retries and names the object that failed |
+| Import everything in `/SuiteScripts` | You run `file:list`, then pass each path to `file:import` | Does both, in batches that fit the Windows command length limit |
+| Undo an import that overwrote local work | Your own Git history or backup | Copies the project before it starts |
+| Avoid importing from the wrong account | Uses the project's default auth ID without asking | Stops unless the auth ID you give matches the project's |
+| Run it as a scheduled job | You check the result of each command | One command, one log, and exit code 1 if a call fails |
+
+When you ask Claude to run it, Claude also confirms the account and scope with you first, and knows which errors are normal, such as locked objects from a bundle.
+
+### What it doesn't do
+
+- It doesn't deploy, validate or change anything in NetSuite.
+- It isn't faster. It runs one CLI command at a time, so a large account can take a long time.
+- It doesn't import only what changed. Use `git diff` afterwards to see the changes.
+- It doesn't delete local objects that no longer exist in the account.
+- It can't import anything that the CLI can't, such as locked bundle objects.
+
 ## Before you start
 
 - Node.js and the SuiteCloud CLI (`@oracle/suitecloud-cli`, tested with 4.1.1), installed globally.
