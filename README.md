@@ -40,7 +40,11 @@ Ask Claude to import or refresh your SDF project.
 
 ## Run without Claude
 
+Clone the repository, then run the script. There is nothing to build.
+
 ```
+git clone https://github.com/deancabansag/netsuite-sdf-import.git
+cd netsuite-sdf-import
 node skills/netsuite-sdf-import/scripts/import-sdf.js --project "<project folder>" --auth <authId>
 ```
 
@@ -58,7 +62,7 @@ Excluded by default: `savedsearch`, `workbook`, `dataset`, `centercategory`, `ce
 
 It exits 1 and names what failed when a CLI call fails. Items the account refuses, such as locked objects, are only in the log.
 
-If a scheduled job runs the script from a clone of this repository, run `git pull` in that clone to update it. Plugin updates do not change the clone.
+To update a clone, run `git pull` in it. Plugin updates do not change a clone, so do this for any scheduled job that runs the script from one.
 
 ## Test
 
@@ -67,6 +71,10 @@ node --test tests/import-sdf.test.js
 ```
 
 The tests use a fake CLI and never contact NetSuite.
+
+## Contribute
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report problems in [Issues](https://github.com/deancabansag/netsuite-sdf-import/issues), without account details or credentials.
 
 ## License
 
