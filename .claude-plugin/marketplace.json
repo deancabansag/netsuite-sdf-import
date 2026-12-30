@@ -1,0 +1,11 @@
+{
+  "name": "netsuite-sdf-import",
+  "owner": { "name": "Dean Paul Cabansag" },
+  "plugins": [
+    {
+      "name": "netsuite-sdf-import",
+      "source": "./",
+      "description": "Import custom objects and SuiteScript files from a NetSuite account into an SDF account customization project."
+    }
+  ]
+}
