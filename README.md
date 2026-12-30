@@ -45,3 +45,7 @@ node --test tests/import-sdf.test.js
 ```
 
 The tests use a fake CLI and never contact NetSuite.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
