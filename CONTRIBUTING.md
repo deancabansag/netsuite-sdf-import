@@ -20,7 +20,7 @@ There is nothing to install or build. After you make the change:
    node --test tests/import-sdf.test.js
    ```
 
-2. If the change affects the plugin, increase `version` in `.claude-plugin/plugin.json`.
+2. If the change affects the plugin, increase `version` in `.claude-plugin/plugin.json` and add the change to `CHANGELOG.md`.
 3. Commit, push your branch and open a pull request to `main`.
 
    ```

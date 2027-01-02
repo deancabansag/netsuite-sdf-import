@@ -19,7 +19,7 @@ For account customization projects only, not SuiteApps. It downloads; it never d
 node <this skill's folder>/scripts/import-sdf.js --project "<project folder>" --auth <authId>
 ```
 
-Run it in the background; a full import takes a long time. It copies the project to `_backups` beside it, imports, and writes a log there. `--types a,b` limits the object types and `--no-files` skips `/SuiteScripts`. It exits 1 and names what failed when a CLI call fails; objects or files the account refuses, such as locked ones, are only in the log.
+Run it in the background; a full import takes a long time. It copies the project to `_backups` beside it, imports, and writes a log there. `--types a,b` limits the object types and `--no-files` skips `/SuiteScripts`. `--keep-backups N` deletes this project's older backups and their logs after a run without failures; use it only when the user asks. It exits 1 and names what failed when a CLI call fails; items the account refuses do not change the exit code.
 
 ## Excluded by default
 
@@ -38,4 +38,4 @@ Run it in the background; a full import takes a long time. It copies the project
 
 ## After
 
-Report counts, unexplained failures and local objects the account no longer lists (ask before removing them). Record the run in the project's `IMPORT_LOG.md`, and new errors with their fix in its `CLAUDE.md`.
+Report the counts, and what the script lists under `Refused for another reason` and `Local objects the account did not list` (ask before removing any; the role may not see them). Check the spelling of any type it warns about. Record the run in the project's `IMPORT_LOG.md`, and new errors with their fix in its `CLAUDE.md`.

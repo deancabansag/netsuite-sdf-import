@@ -5,11 +5,13 @@ const path = require('path');
 
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
-const list = (name) => opt(name)?.split(',').filter(Boolean);
+const list = (name) => opt(name)?.toLowerCase().split(',').filter(Boolean);
 const project = path.resolve(opt('--project') || '.');
 const auth = opt('--auth');
 const exclude = list('--exclude') || ['savedsearch', 'workbook', 'dataset', 'centercategory', 'centertab', 'centerlink', 'reportdefinition'];
 const only = list('--types');
+const keep = args.includes('--keep-backups') ? Number(opt('--keep-backups')) : undefined;
+if (keep !== undefined && !(Number.isInteger(keep) && keep > 0)) throw new Error('--keep-backups needs a whole number, 1 or more.');
 
 const configured = JSON.parse(fs.readFileSync(path.join(project, 'project.json'), 'utf8')).defaultAuthId;
 if (!auth || auth !== configured) {
@@ -44,6 +46,18 @@ function run(cliArgs) {
   return { out, ok: r.status === 0 };
 }
 
+// Items the account refuses do not fail the run. Locked bundle objects and bundle files are normal; the rest need a look.
+const locked = new Set();
+const bundleFiles = new Set();
+const refused = new Set();
+function noteRefusals(out) {
+  for (const [, item, reason] of out.matchAll(/^\s*- (.+?) failed: (.+?)\s*$/gm)) {
+    if (/is locked/.test(reason)) locked.add(item);
+    else if (item.startsWith('/SuiteBundles/')) bundleFiles.add(item);
+    else refused.add(`${item}: ${reason}`);
+  }
+}
+
 // One bad ID fails a whole call, so halve the batch when several IDs fail together or nothing is reported.
 function importBatch(type, ids) {
   const { out } = run(['object:import', '--type', type, '--scriptid', ...ids, '--destinationfolder', '/Objects']);
@@ -53,14 +67,22 @@ function importBatch(type, ids) {
     const half = Math.floor(ids.length / 2);
     importBatch(type, ids.slice(0, half));
     importBatch(type, ids.slice(half));
-  } else if (noResult) fail(`No result for ${type}:${ids[0]}`);
+  } else {
+    noteRefusals(out);
+    if (noResult) fail(`No result for ${type}:${ids[0]}`);
+  }
 }
 
 const { out: listed, ok: listOk } = run(['object:list']);
 if (!listOk) throw new Error(`Listing objects failed. See ${log}`);
 const byType = {};
-for (const [, type, id] of listed.matchAll(/^([A-Za-z]+):(\S+)\s*$/gm)) {
-  if (exclude.includes(type) || (only && !only.includes(type))) continue;
+const objects = [...listed.matchAll(/^([A-Za-z]+):(\S+)\s*$/gm)];
+const accountTypes = new Set(objects.map(([, type]) => type.toLowerCase()));
+for (const type of [...(list('--exclude') || []), ...(only || [])]) {
+  if (!accountTypes.has(type)) console.warn(`Warning: the account lists no ${type} objects. Check the spelling.`);
+}
+for (const [, type, id] of objects) {
+  if (exclude.includes(type.toLowerCase()) || (only && !only.includes(type.toLowerCase()))) continue;
   (byType[type] ||= []).push(id);
 }
 if (!Object.keys(byType).length) throw new Error(`No objects to import. See ${log}`);
@@ -87,9 +109,42 @@ if (!args.includes('--no-files')) {
     size += file.length + 3;
   }
   for (const batch of batches) {
-    if (!run(['file:import', '--paths', ...batch]).ok) fail(`Import failed for ${batch.length} script files, ${batch[0]} to ${batch.at(-1)}`);
+    const imported = run(['file:import', '--paths', ...batch]);
+    const notImported = imported.out.split('The following files were not imported:')[1] || '';
+    for (const [line] of notImported.matchAll(/\/SuiteScripts\/.*\S/g)) refused.add(line);
+    if (!imported.ok) fail(`Import failed for ${batch.length} script files, ${batch[0]} to ${batch.at(-1)}`);
   }
   console.log(`script files: ${files.length}`);
+}
+
+if (locked.size || bundleFiles.size) console.log(`Refused as expected: ${locked.size} locked objects, ${bundleFiles.size} bundle files`);
+if (refused.size) console.log(`Refused for another reason: ${refused.size}\n  ${[...refused].join('\n  ')}`);
+
+const objectsFolder = ['src/Objects', 'Objects'].map((f) => path.join(project, f)).find((f) => fs.existsSync(f));
+if (objectsFolder) {
+  const ids = new Set(objects.map(([, , id]) => id));
+  // A custom segment brings its own record type, which the account does not list.
+  for (const [, type, id] of objects) if (type === 'customsegment') ids.add(`customrecord_${id}`);
+  const extra = fs.readdirSync(objectsFolder, { recursive: true })
+    .filter((f) => f.endsWith('.xml') && !f.endsWith('.template.xml') && !ids.has(path.basename(f, '.xml')));
+  if (extra.length) console.log(`Local objects the account did not list (kept): ${extra.length}\n  ${extra.join('\n  ')}`);
+}
+
+if (keep && !failures.length) {
+  // Match this project's exact backup name, because other folders here may be the only copy of something.
+  const prefix = `${path.basename(project)}-`;
+  const old = fs.readdirSync(backups, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && d.name.startsWith(prefix) && /^\d{8}T\d{4}$/.test(d.name.slice(prefix.length)))
+    .map((d) => d.name).sort().slice(0, -keep);
+  for (const name of old) {
+    try {
+      fs.rmSync(path.join(backups, name), { recursive: true });
+      fs.rmSync(path.join(backups, `${name}-import.log`), { force: true });
+      console.log(`Removed old backup: ${name}`);
+    } catch (e) {
+      console.warn(`Could not remove old backup ${name}: ${e.message}`);
+    }
+  }
 }
 console.log(`Backup: ${backup}\nLog: ${log}`);
 if (failures.length) {
