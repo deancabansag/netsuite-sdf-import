@@ -21,6 +21,8 @@ This plugin is for refreshing a whole account: for example, to bring a project b
 | Import everything in `/SuiteScripts` | You run `file:list`, then pass each path to `file:import` | Does both, in batches that fit the Windows command length limit |
 | Undo an import that overwrote local work | Your own Git history or backup | Copies the project before it starts |
 | Avoid importing from the wrong account | Uses the project's default auth ID without asking | Stops unless the auth ID you give matches the project's |
+| Find the refusals that matter | You read through the output, where locked bundle objects can hide the rest | Counts the normal ones and lists the others with their reasons |
+| Find local objects that were deleted in NetSuite | You compare your project with `object:list` yourself | Lists them for you to check |
 | Run it as a scheduled job | You check the result of each command | One command, one log, and exit code 1 if a call fails |
 
 When you ask Claude to run it, Claude also confirms the account and scope with you first, and knows which errors are normal, such as locked objects from a bundle.
@@ -83,8 +85,8 @@ node skills/netsuite-sdf-import/scripts/import-sdf.js --project "<project folder
 |---|---|
 | `--project <folder>` | SDF project folder. Default: the current folder. |
 | `--auth <authId>` | Required. Must match `defaultAuthId` in `project.json`. |
-| `--types a,b` | Import only these object types. |
-| `--exclude a,b` | Replace the default exclusions. |
+| `--types a,b` | Import only these object types. Upper or lower case doesn't matter. |
+| `--exclude a,b` | Replace the default exclusions. Upper or lower case doesn't matter. |
 | `--no-files` | Skip `/SuiteScripts`. |
 | `--keep-backups N` | After a run without failures, delete this project's older backups and their logs, and keep the newest N. Without it, no backup is ever deleted. |
 
@@ -98,9 +100,23 @@ At the end it prints:
 - each item refused for another reason, such as a feature that is not enabled, with that reason
 - local objects that the account did not list. They may have been deleted in NetSuite, or your role can't see them. Nothing is removed.
 
+For example:
+
+```
+Refused as expected: 120 locked objects, 8 bundle files
+Refused for another reason: 1
+  workflow:customworkflow_example: The feature 'Example Feature' required to access this page is not enabled in this account..
+Local objects the account did not list (kept): 1
+  customrecord_old_example.xml
+Backup: <folder>/_backups/<project>-20270102T0700
+Log: <folder>/_backups/<project>-20270102T0700-import.log
+```
+
 It also warns when `--types` or `--exclude` names a type that the account does not list, which usually means a typing mistake.
 
 To update a clone, run `git pull` in it. Plugin updates do not change a clone, so do this for any scheduled job that runs the script from one.
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## Test
 
