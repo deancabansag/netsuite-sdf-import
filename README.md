@@ -30,7 +30,7 @@ When you ask Claude to run it, Claude also confirms the account and scope with y
 - It doesn't deploy, validate or change anything in NetSuite.
 - It isn't faster. It runs one CLI command at a time, so a large account can take a long time.
 - It doesn't import only what changed. Use `git diff` afterwards to see the changes.
-- It doesn't delete local objects that no longer exist in the account.
+- It doesn't delete local objects that no longer exist in the account. It lists them for you to check.
 - It can't import anything that the CLI can't, such as locked bundle objects.
 
 ## Before you start
@@ -86,10 +86,19 @@ node skills/netsuite-sdf-import/scripts/import-sdf.js --project "<project folder
 | `--types a,b` | Import only these object types. |
 | `--exclude a,b` | Replace the default exclusions. |
 | `--no-files` | Skip `/SuiteScripts`. |
+| `--keep-backups N` | After a run without failures, delete this project's older backups and their logs, and keep the newest N. Without it, no backup is ever deleted. |
 
 Excluded by default: `savedsearch`, `workbook`, `dataset`, `centercategory`, `centertab`, `centerlink`, `reportdefinition`.
 
-It exits 1 and names what failed when a CLI call fails. Items the account refuses, such as locked objects, are only in the log.
+It exits 1 and names what failed when a CLI call fails. Items the account refuses do not change the exit code.
+
+At the end it prints:
+
+- how many locked objects and bundle files the account refused, which is normal
+- each item refused for another reason, such as a feature that is not enabled, with that reason
+- local objects that the account did not list. They may have been deleted in NetSuite, or your role can't see them. Nothing is removed.
+
+It also warns when `--types` or `--exclude` names a type that the account does not list, which usually means a typing mistake.
 
 To update a clone, run `git pull` in it. Plugin updates do not change a clone, so do this for any scheduled job that runs the script from one.
 

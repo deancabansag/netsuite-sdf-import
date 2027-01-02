@@ -1,6 +1,6 @@
 {
   "name": "netsuite-sdf-import",
   "displayName": "NetSuite SDF Import",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Import custom objects and SuiteScript files from a NetSuite account into an SDF account customization project."
 }
